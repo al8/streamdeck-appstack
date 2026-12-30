@@ -129,7 +129,7 @@ A key added before names existed never shows them. Deleting it and adding it aga
 - [x] MIT license
 - [x] A picture of the keys in the README
 - [x] Automatic fallback to `osascript`
-- [x] GitHub repo
+- [x] Public GitHub repo, with a release
 - [x] A copy with the "downloaded" mark installs and runs on this Mac
 - [ ] Downloaded from the internet and installed on a Mac that has never run it
 - [ ] Decide how to ship the helper (below)

@@ -16,12 +16,24 @@ Elgato or Apple.
 - macOS 14 or later. It has only been tried on Apple silicon; it is built for
   Intel too, but that is untested.
 - Stream Deck 7.1 or later.
-- To build it: Node.js 22.18 or later, and Swift, which comes with Xcode or
-  `xcode-select --install`.
 
 ## Install
 
-There's no ready-made download yet. Build it:
+Download the `.streamDeckPlugin` file from the latest
+[release](https://github.com/al8/streamdeck-appstack/releases/latest),
+double-click it, and approve the install in Stream Deck. macOS shouldn't ask
+for any permissions.
+
+App Stack isn't signed with a paid Apple Developer account. It installed
+without a warning on the Mac it was made on, but it hasn't been tried on others
+yet. If macOS blocks it, please
+[open an issue](https://github.com/al8/streamdeck-appstack/issues), or build it
+yourself.
+
+### Build it yourself
+
+You need Node.js 22.18 or later, and Swift, which comes with Xcode or
+`xcode-select --install`.
 
 ```sh
 git clone https://github.com/al8/streamdeck-appstack.git
@@ -30,9 +42,6 @@ npm ci
 npm run pack
 open dist/io.github.al8.appstack.streamDeckPlugin
 ```
-
-Stream Deck then asks whether to install it. macOS shouldn't ask for any
-permissions.
 
 ## Set up the keys
 
