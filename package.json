@@ -1,0 +1,12 @@
+{
+  "name": "streamdeck-appstack",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "mockup": "node scripts/build-mockup.mjs",
+    "build:helper": "helper/build.sh",
+    "test:helper": "node helper/check.mjs"
+  }
+}
