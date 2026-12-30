@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activate, arrange, quit, type Settings, type Slots, type State } from "../src/app-list.ts";
+import { activate, arrange, launch, quit, sync, type Settings, type Slots, type State } from "../src/app-list.ts";
 
 const stack: Settings = { ordering: "stack", quitApps: "keep", openApp: "hide", excluded: [] };
 const fixed: Settings = { ...stack, ordering: "fixed" };
@@ -101,4 +101,18 @@ test("stack: the app quit last goes ahead of apps quit earlier, whatever their l
 test("stack: apps that quit while the plugin was off go last", () => {
 	const s = quit(use("ABCD"), "A");
 	assert.equal(show(arrange([], { ...s, running: ["B", "D"] }, stack, 4)), "BAC-");
+});
+
+test("an app that starts in the background undims in place, without moving up", () => {
+	const s = launch(quit(use("ABCD"), "A"), "A");
+	assert.deepEqual([s.running.includes("A"), s.closed, s.front], [true, [], "D"]);
+	assert.equal(show(arrange([], s, stack, 4)), "CBA-");
+});
+
+test("catching up keeps the history, and puts the app in front at the top", () => {
+	const app = (id: string) => ({ id, name: id });
+	const s = sync(quit(use("ABCD"), "B"), [app("B"), app("C"), app("E")], "E");
+	assert.deepEqual(s.recent.map((a) => a.id), ["E", "D", "C", "B", "A"]);
+	assert.equal(show(arrange([], s, stack, 4)), "CBDA");
+	assert.equal(sync(s, [app("B")], null).front, null);
 });

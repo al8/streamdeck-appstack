@@ -1,5 +1,7 @@
 # Helper plan
 
+Part of the [whole plan](plan.md).
+
 Status: stage a built and tested on 2026-12-30 (macOS 27.3, Apple silicon). Not yet run from Stream Deck.
 
 ## What it is

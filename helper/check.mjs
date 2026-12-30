@@ -1,11 +1,11 @@
-// Checks the built helper on this Mac. It switches between Finder and Safari, then goes back to where you were.
+// Checks a helper on this Mac: the built one, or the one whose path is given. It switches between Finder and Safari, then goes back to where you were.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const helper = spawn(fileURLToPath(new URL("../io.github.al8.appstack.sdPlugin/bin/appstack-helper", import.meta.url)), {
+const helper = spawn(process.argv[2] ?? fileURLToPath(new URL("../io.github.al8.appstack.sdPlugin/bin/appstack-helper", import.meta.url)), {
 	stdio: ["pipe", "pipe", "inherit"],
 });
 const seen = [];

@@ -94,6 +94,23 @@ export function activate(state       , app     )        {
 	};
 }
 
+/** An app that started, perhaps in the background. One that starts in front is reported as active first. */
+export function launch(state       , id        )        {
+	return {
+		...state,
+		running: [...new Set([...state.running, id])],
+		closed: state.closed.filter((c) => c !== id),
+	};
+}
+
+/** Catches up with what is running now, after the plugin or its helper starts. */
+export function sync(state       , running       , front               )        {
+	const ids = running.map((a) => a.id);
+	const synced = { ...state, running: ids, closed: state.closed.filter((c) => !ids.includes(c)), front };
+	const app = running.find((a) => a.id === front);
+	return app ? activate(synced, app) : synced;
+}
+
 /** Call only when the last running copy of the app has closed. */
 export function quit(state       , id        )        {
 	return {

@@ -1,0 +1,45 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "io.github.al8.appstack",
+	"Name": "App Stack",
+	"Version": "0.0.0.1",
+	"Author": "Alan Wang",
+	"Description": "Shows your most recently used apps on keys. Press one to go back to it.",
+	"Category": "App Stack",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"Icon": "imgs/plugin/icon",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "14"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"Actions": [
+		{
+			"Name": "Recent App",
+			"UUID": "io.github.al8.appstack.recent-app",
+			"Icon": "imgs/actions/recent-app",
+			"Tooltip": "Shows a recently used app, and switches to it",
+			"Controllers": [
+				"Keypad"
+			],
+			"DisableCaching": true,
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}
