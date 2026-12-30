@@ -2,6 +2,7 @@ import commonjs from "@rollup/plugin-commonjs";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import terser from "@rollup/plugin-terser";
 import typescript from "@rollup/plugin-typescript";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import url from "node:url";
 
@@ -27,6 +28,15 @@ export default {
 		nodeResolve({ browser: false, exportConditions: ["node"], preferBuiltins: true }),
 		commonjs(),
 		!watching && terser(),
+		{
+			name: "emit-backup-helper",
+			buildStart() {
+				this.addWatchFile("helper/osascript.js");
+			},
+			generateBundle() {
+				this.emitFile({ fileName: "osascript.js", source: readFileSync("helper/osascript.js"), type: "asset" });
+			},
+		},
 		{
 			// Stream Deck runs bin/plugin.js on its own, so it needs to be told it's an ES module.
 			name: "emit-module-package-file",

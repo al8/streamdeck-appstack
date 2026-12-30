@@ -47,9 +47,9 @@ One action, "Recent App", goes on any number of keys, in any position. Each devi
 
 With "Keep as launchers":
 - An app that quits keeps its place, so the active app ends up just below the app that becomes active. It moves down as other apps are used.
-- Its key says "Hold to hide" in gray over the icon, so that people know they can. The text is in the middle of the key, because it can be read before pressing.
+- Its key says "Hold to hide" in small gray text above the icon, so that people know they can. Large text over the icon was tried and made the icons hard to tell apart.
 - Tapping its key relaunches it. Its icon turns to full color right away, and back to gray with an alert if it can't open.
-- Holding its key brightens the text to white. At 2 seconds it becomes "Let go to hide" in green, and letting go then sends the app to the bottom of the stack. Letting go earlier relaunches it.
+- Holding its key brightens the text to white. At 2 seconds it becomes a large green "Let go to hide" over the icon, near the top where a finger covers it least, and letting go then sends the app to the bottom of the stack. Letting go earlier relaunches it.
 
 The timing is `STEPS_MS` in `src/actions.ts`. It could become a setting.
 
@@ -69,12 +69,12 @@ Stream Deck app <-> plugin.js <-> helper <-> macOS
 | Part | File | Job |
 |---|---|---|
 | List logic | `src/app-list.ts` | Order, slots and all the rules above. No Stream Deck code |
-| Helper runner | `src/helper.ts` | Starts the helper, restarts it if it stops, exchanges messages |
+| Helper runner | `src/helper.ts` | Starts the helper, restarts it if it stops, switches to the backup if it can't run, exchanges messages |
 | Keys | `src/actions.ts` | Draws keys and handles presses |
 | Helper | `helper/main.swift` | Reports app switches, exports icons, opens apps |
 | History | `src/history.ts` | Loads and saves the history file |
 | Settings page | `io.github.al8.appstack.sdPlugin/ui/` | Settings for one key and for all keys |
-| Backup helper | `helper/osascript.js` | The same job as a script. Not used by the plugin yet |
+| Backup helper | `helper/osascript.js` | The same job as a script. Takes over if the Swift helper can't run |
 
 **Saved history** goes in `~/Library/Application Support/io.github.al8.appstack/history.json`: app IDs and names in recent order. It is separate from Stream Deck's settings so that the settings page can't overwrite it with an old copy. It is replaced in one step, so a crash can't leave half a file.
 
@@ -127,7 +127,9 @@ A key added before names existed never shows them. Deleting it and adding it aga
 - [x] The helper can still run after packing. Elgato's tool drops its permission to run, so the plugin restores it at every start
 - [x] The packed file installs and works on this Mac, with no warning (2026-12-30)
 - [x] MIT license
-- [ ] A picture of the keys in the README
+- [x] A picture of the keys in the README
+- [x] Automatic fallback to `osascript`
+- [x] GitHub repo
 - [x] A copy with the "downloaded" mark installs and runs on this Mac
 - [ ] Downloaded from the internet and installed on a Mac that has never run it
 - [ ] Decide how to ship the helper (below)
@@ -142,7 +144,7 @@ Known so far, from 2026-12-30: Stream Deck 8.0.1 doesn't pass macOS's "downloade
 - Blocked, and worth paying for: sign and notarize Swift with an Apple Developer account ($99 a year in the US).
 - Blocked, and sharing for free: ship `osascript` only.
 
-**Automatic fallback** from Swift to `osascript` is postponed. If macOS shows a warning before the plugin can switch over, shipping only `osascript` is better.
+**Automatic fallback** is built: if a helper stops before it says it's ready, or takes over 10 seconds, the plugin starts the other one. The choice isn't saved, so Swift gets another chance at each start. If macOS shows a warning before the plugin can switch over, shipping only `osascript` is still better.
 
 ## Decided against
 

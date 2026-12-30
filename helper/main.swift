@@ -94,7 +94,8 @@ func open(_ id: String) {
 }
 
 /// 144 x 144 PNGs of the app's icon: as it is, and in dark gray for an app that has quit. The gray ones say
-/// "Hold to hide", brighter at each step while the key is held, then "Let go to hide" in green.
+/// "Hold to hide" in small text above the icon, brighter at each step while the key is held, then "Let go to hide"
+/// in large green text over it.
 func sendIcon(_ id: String) {
     let side = 144
     guard let url = locate(id),
@@ -117,25 +118,25 @@ func sendIcon(_ id: String) {
         let gray = UInt8(luminance * 0.3)
         (pixels[i], pixels[i + 1], pixels[i + 2]) = (gray, gray, gray)
     }
-    /// The gray icon, darkened, with text in the middle.
-    func hint(_ text: String, _ color: NSColor) -> String? {
+    /// The gray icon with text at the top, where a finger on the key covers it least.
+    func hint(_ text: String, _ color: NSColor, size: CGFloat, shade: CGFloat = 0) -> String? {
         guard let copy = bitmap.copy() as? NSBitmapImageRep else { return nil }
         let centered = NSMutableParagraphStyle()
         centered.alignment = .center
         let hint = NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: 32, weight: .bold), .foregroundColor: color, .paragraphStyle: centered,
+            .font: NSFont.systemFont(ofSize: size, weight: .bold), .foregroundColor: color, .paragraphStyle: centered,
         ])
         let height = hint.size().height
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: copy)
-        NSColor(white: 0, alpha: 0.3).set()
+        NSColor(white: 0, alpha: shade).set()
         NSRect(x: 0, y: 0, width: side, height: side).fill(using: .sourceAtop)
-        hint.draw(in: NSRect(x: 0, y: (CGFloat(side) - height) / 2, width: CGFloat(side), height: height))
+        hint.draw(in: NSRect(x: 0, y: CGFloat(side) - height, width: CGFloat(side), height: height))
         NSGraphicsContext.restoreGraphicsState()
         return copy.representation(using: .png, properties: [:])?.base64EncodedString()
     }
-    let fade = [0.42, 0.6, 0.8, 1].map { hint("Hold to\nhide", NSColor(white: $0, alpha: 1)) }
-    let green = hint("Let go\nto hide", NSColor(srgbRed: 0.2, green: 0.9, blue: 0.35, alpha: 1))
+    let fade = [0.42, 0.6, 0.8, 1].map { hint("Hold to hide", NSColor(white: $0, alpha: 1), size: 18) }
+    let green = hint("Let go\nto hide", NSColor(srgbRed: 0.2, green: 0.9, blue: 0.35, alpha: 1), size: 32, shade: 0.3)
     let closed = (fade + [green]).compactMap { $0 }
     guard let normal, closed.count == 5 else { return send("icon", ["id": id, "ok": false]) }
     send("icon", ["id": id, "ok": true, "png": normal.base64EncodedString(), "closed": closed])

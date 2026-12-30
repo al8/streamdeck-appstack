@@ -11,7 +11,7 @@
     "build:helper": "helper/build.sh",
     "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart io.github.al8.appstack\"",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test --test-force-exit \"test/*.test.ts\"",
     "test:helper": "node helper/check.mjs",
     "mockup": "node scripts/build-mockup.mjs",
     "validate": "streamdeck validate io.github.al8.appstack.sdPlugin",

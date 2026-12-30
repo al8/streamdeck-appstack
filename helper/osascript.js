@@ -1,5 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// The same helper as main.swift, as a script that needs no signing. A backup: the plugin doesn't use it yet.
+// The same helper as main.swift, as a script that needs no signing. The plugin switches to it if the Swift one can't run.
 // It opens apps with `open -b`, because osascript crashes on the callback of NSWorkspace.openApplication.
 ObjC.import("AppKit");
 ObjC.import("stdlib");
@@ -67,25 +67,28 @@ function sendIcon(id) {
 	const normal = drawn(() => workspace.iconForFile(url.path).drawInRect(all));
 	const gray = $.NSImage.alloc.initWithSize($.NSMakeSize(144, 144));
 	gray.addRepresentation(normal.bitmapImageRepByConvertingToColorSpaceRenderingIntent($.NSColorSpace.genericGamma22GrayColorSpace, 0));
-	const hint = (lines, color) =>
+	// Text at the top, where a finger on the key covers it least.
+	const hint = (lines, color, size, strength) =>
 		encode(drawn(() => {
 			// See-through rather than dark, which looks the same on a black key.
-			gray.drawInRectFromRectOperationFraction(all, all, SOURCE_OVER, 0.21);
+			gray.drawInRectFromRectOperationFraction(all, all, SOURCE_OVER, strength);
 			const attributes = $.NSMutableDictionary.alloc.init;
-			attributes.setObjectForKey($.NSFont.boldSystemFontOfSize(32), $.NSFontAttributeName);
+			attributes.setObjectForKey($.NSFont.boldSystemFontOfSize(size), $.NSFontAttributeName);
 			attributes.setObjectForKey(color, $.NSForegroundColorAttributeName);
 			// Centered by hand, because the number for centered text differs between Apple silicon and Intel.
-			for (const [text, y] of [[lines[0], 72], [lines[1], 34]]) {
-				const { width } = $(text).sizeWithAttributes(attributes);
+			let y = 144;
+			for (const text of lines) {
+				const { width, height } = $(text).sizeWithAttributes(attributes);
+				y -= height;
 				$(text).drawAtPointWithAttributes($.NSMakePoint((144 - width) / 2, y), attributes);
 			}
 		}));
-	const fade = [0.42, 0.6, 0.8, 1].map((white) => hint(["Hold to", "hide"], $.NSColor.colorWithWhiteAlpha(white, 1)));
+	const fade = [0.42, 0.6, 0.8, 1].map((white) => hint(["Hold to hide"], $.NSColor.colorWithWhiteAlpha(white, 1), 18, 0.3));
 	send("icon", {
 		id,
 		ok: true,
 		png: encode(normal),
-		closed: [...fade, hint(["Let go", "to hide"], $.NSColor.colorWithSRGBRedGreenBlueAlpha(0.2, 0.9, 0.35, 1))],
+		closed: [...fade, hint(["Let go", "to hide"], $.NSColor.colorWithSRGBRedGreenBlueAlpha(0.2, 0.9, 0.35, 1), 32, 0.21)],
 	});
 }
 

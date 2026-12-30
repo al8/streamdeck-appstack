@@ -6,6 +6,8 @@ cards: the newest is on top, and the rest move down.
 
 Press a key to bring its app forward.
 
+![A 15-key Stream Deck with ten recent apps on its keys. One has quit, and its gray icon says "Hold to hide"](docs/images/keys.jpg)
+
 App Stack is a personal project. It isn't affiliated with or endorsed by
 Elgato or Apple.
 
@@ -19,9 +21,11 @@ Elgato or Apple.
 
 ## Install
 
-There's no ready-made download yet. In this folder, run:
+There's no ready-made download yet. Build it:
 
 ```sh
+git clone https://github.com/al8/streamdeck-appstack.git
+cd streamdeck-appstack
 npm ci
 npm run pack
 open dist/io.github.al8.appstack.streamDeckPlugin

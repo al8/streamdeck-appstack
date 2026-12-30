@@ -20,7 +20,7 @@ select{width:100%}:focus-visible{outline:3px solid var(--act);outline-offset:2px
 .device h3{font-weight:600;font-size:15px;margin:0 0 10px}
 .keys{display:grid;gap:clamp(5px,.9vw,10px)}
 .key{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:16%;background:#050506;display:grid;place-items:center;position:relative;overflow:hidden}
-.key:disabled{cursor:default}.key .off{filter:grayscale(1) brightness(.21)}.key .hint{inset:0;display:grid;place-content:center;background:none;color:#6b6b6b;font-weight:700;font-size:clamp(13px,1.9vw,20px);line-height:1.1;white-space:pre;text-align:center}.key .empty{width:78%}.key.spare{background:#29292d;color:#b9b9c2;font-size:22px}.key .icon{width:78%}
+.key:disabled{cursor:default}.key .off{filter:grayscale(1) brightness(.3)}.key .hint{inset:0;background:none;color:#6b6b6b;font-weight:700;font-size:clamp(9px,1.1vw,13px);line-height:1.1;white-space:pre;text-align:center}.key .empty{width:78%}.key.spare{background:#29292d;color:#b9b9c2;font-size:22px}.key .icon{width:78%}
 .key span{position:absolute;inset:auto 0 0;background:#000b;color:#fff;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:26px;margin:12px 22% 0;border-radius:8px;background:#050506}
 .icon{display:block;width:100%;border-radius:22%}
@@ -178,7 +178,7 @@ const draw=()=>{
   const list=shown()
   for(const d in devices)$(d).innerHTML=Array.from({length:devices[d].total},(_,i)=>{const k=m.keys[d][i];if(!k)return`<button class="key spare" data-add="${i}" aria-label="Add a Recent App key at ${devices[d].name} key ${i+1}">+</button>`
     const id=list[k.slot-1],a=id&&app(id),off=!s.running.includes(id)
-    return a?`<button class="key" data-id="${id}" aria-label="${devices[d].name} slot ${k.slot}: ${a.name}${off?', not running':''}">${icon(a,off)}${off?'<span class="hint">Hold to\nhide</span>':''}${g.names?`<span>${a.name}</span>`:''}</button>`:`<button class="key" disabled aria-label="${devices[d].name} slot ${k.slot}: empty"><svg class="empty" viewBox="0 0 110 110"><rect x="2" y="2" width="106" height="106" rx="25" fill="none" stroke-width="4" stroke="${gray(k.slot-1-list.length)}"/></svg></button>`}).join('')
+    return a?`<button class="key" data-id="${id}" aria-label="${devices[d].name} slot ${k.slot}: ${a.name}${off?', not running':''}">${icon(a,off)}${off?'<span class="hint">Hold to hide</span>':''}${g.names?`<span>${a.name}</span>`:''}</button>`:`<button class="key" disabled aria-label="${devices[d].name} slot ${k.slot}: empty"><svg class="empty" viewBox="0 0 110 110"><rect x="2" y="2" width="106" height="106" rx="25" fill="none" stroke-width="4" stroke="${gray(k.slot-1-list.length)}"/></svg></button>`}).join('')
   $('dock').innerHTML=apps.map(a=>`<button data-id="${a.id}" aria-current="${s.front===a.id}">${icon(a)}${a.name}<small>${s.front===a.id?'In front':s.running.includes(a.id)?'Running':'Not running'}</small></button>`).join('')
   seg($('tool'),[['switch','Switch or launch'],['quit','Quit']],m.tool,v=>{m.tool=v;draw()})
   seg($('quitApps'),[['remove','Remove'],['keep','Keep as launchers']],g.quitApps,v=>change(v==='keep'?'Quit apps stay in their place, in dark gray. Click one to relaunch it, or hold it until the text turns green to hide it at the bottom.':'Quit apps leave the keys.',()=>{g.quitApps=v}))
@@ -201,10 +201,10 @@ for(const d in devices)$(d).onclick=e=>{const b=e.target.closest('button');if(!b
   change(`Added a key for slot ${slot}.`,()=>{m.keys[d][b.dataset.add]={slot};m.pick=`${d}:${b.dataset.add}`})}
 for(const d in devices)$(d).onpointerdown=e=>{wasHeld=false;const b=e.target.closest('[data-id]');if(!b||m.state.running.includes(b.dataset.id))return
   const label=b.querySelector('.hint'),t=[500,1000,1500,2000]
-  const step=n=>{if(n){wasHeld=n===4;label.style.color=['#999','#ccc','#fff','#33e659'][n-1];if(wasHeld)label.textContent='Let go\nto hide'}
+  const step=n=>{if(n){wasHeld=n===4;label.style.color=['#999','#ccc','#fff','#33e659'][n-1];if(wasHeld){label.style.fontSize='clamp(13px,1.9vw,20px)';label.textContent='Let go\nto hide'}}
     if(n<4)hold=setTimeout(step,t[n]-(t[n-1]??0),n+1)}
   step(0)}
-const endHold=()=>{clearTimeout(hold);for(const x of document.querySelectorAll('.hint')){x.style.color='';x.textContent='Hold to\nhide'}}
+const endHold=()=>{clearTimeout(hold);for(const x of document.querySelectorAll('.hint')){x.style.color='';x.style.fontSize='';x.textContent='Hold to hide'}}
 addEventListener('pointerup',endHold);addEventListener('pointercancel',()=>{endHold();wasHeld=false})
 $('dock').onclick=e=>{const b=e.target.closest('[data-id]');if(b){const id=b.dataset.id;(m.tool==='quit'?close:open)(id);document.querySelector(`#dock [data-id="${id}"]`).focus()}}
 $('undo').onclick=()=>{m=JSON.parse(past.pop());draw()}

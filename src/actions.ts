@@ -59,7 +59,9 @@ class Keys {
 	/** Apps that have quit and were just tapped, which look as if they run already. */
 	readonly #opening = new Set<string>();
 	readonly #helper = new Helper(
-		process.env.APPSTACK_HELPER ?? fileURLToPath(new URL("./appstack-helper", import.meta.url)),
+		process.env.APPSTACK_HELPER
+			? [process.env.APPSTACK_HELPER]
+			: ["./appstack-helper", "./osascript.js"].map((file) => fileURLToPath(new URL(file, import.meta.url))),
 		(event) => this.#receive(event),
 		(text) => streamDeck.logger.warn(text),
 	);
