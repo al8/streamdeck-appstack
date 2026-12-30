@@ -41,7 +41,7 @@ test("the built plugin shows recent apps in slots, switches to them, follows its
 	const pidFile = join(dir, "pid");
 	const history = join(dir, "history.json");
 	let globalSettings: object = { activeApp: "hide" };
-	writeFileSync(helper, fakeHelper(pidFile), { mode: 0o755 });
+	writeFileSync(helper, fakeHelper(pidFile), { mode: 0o644 }); // As it is after installing a packed plugin.
 
 	const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
 	const received: any[] = [];

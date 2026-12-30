@@ -14,7 +14,7 @@ Last updated: 2026-12-30
 | d | Settings, ignored apps, saved history | Done |
 | e | README and packaged plugin | In progress |
 
-**Next:** install the packaged plugin from a browser download, and decide which helper to ship.
+**Next:** try the packaged plugin on another Mac, then settle which helper to ship.
 
 ## Goal
 
@@ -122,15 +122,21 @@ A key added before names existed never shows them. Deleting it and adding it aga
 
 ### e) Release
 
-- [ ] README
-- [ ] Packaged `.streamDeckPlugin` file
-- [ ] The helper can still run after packing and installing
-- [ ] Downloaded through a browser and installed, ideally on a Mac that has never run it
+- [x] README
+- [x] Packaged `.streamDeckPlugin` file: `npm run pack` puts it in `dist/`
+- [x] The helper can still run after packing. Elgato's tool drops its permission to run, so the plugin restores it at every start
+- [x] The packed file installs and works on this Mac, with no warning (2026-12-30)
+- [x] MIT license
+- [ ] A picture of the keys in the README
+- [x] A copy with the "downloaded" mark installs and runs on this Mac
+- [ ] Downloaded from the internet and installed on a Mac that has never run it
 - [ ] Decide how to ship the helper (below)
 
 ## Decide later
 
 **Which helper to ship.** Decide in stage e, once we know whether macOS blocks the Swift helper on other Macs.
+
+Known so far, from 2026-12-30: Stream Deck 8.0.1 doesn't pass macOS's "downloaded" mark on to the files it installs. A copy with the mark installed and ran with no warning, and its helper had no mark, although macOS's own check (`spctl`) rejects the helper as unsigned. So shipping Swift without the $99 account looks possible. What remains is one try on a Mac that has never run it. A later Stream Deck or macOS could change this.
 
 - Not blocked: ship Swift.
 - Blocked, and worth paying for: sign and notarize Swift with an Apple Developer account ($99 a year in the US).
@@ -153,6 +159,7 @@ A key added before names existed never shows them. Deleting it and adding it aga
 ## Working rules
 
 - To load a new build: `npm run build`, then `npx streamdeck restart io.github.al8.appstack`. Stream Deck ignores the restart unless developer mode is on (`npx streamdeck dev`, and `--disable` to turn it off).
+- To install the packed file, first run `npx streamdeck unlink io.github.al8.appstack`. Otherwise Stream Deck might replace files in this repo through the link.
 - Commit, push and link the plugin only when asked.
 - Mockups stay in the repo. Ask before hosting anything.
 - Change the mockup before changing the interface.

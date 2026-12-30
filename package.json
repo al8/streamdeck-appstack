@@ -2,6 +2,7 @@
   "name": "streamdeck-appstack",
   "private": true,
   "description": "Stream Deck plugin that shows your most recently used Mac apps on keys",
+  "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
@@ -14,7 +15,8 @@
     "test:helper": "node helper/check.mjs",
     "mockup": "node scripts/build-mockup.mjs",
     "validate": "streamdeck validate io.github.al8.appstack.sdPlugin",
-    "link": "streamdeck link io.github.al8.appstack.sdPlugin"
+    "link": "streamdeck link io.github.al8.appstack.sdPlugin",
+    "pack": "npm run build && npm run build:helper && streamdeck pack io.github.al8.appstack.sdPlugin --output dist --force"
   },
   "dependencies": { "@elgato/streamdeck": "^3.0.9" },
   "devDependencies": {

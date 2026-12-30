@@ -1,0 +1,94 @@
+# App Stack
+
+A Stream Deck plugin for macOS that puts your most recently used apps on keys,
+with their real icons. The keys update as you switch apps, like a stack of
+cards: the newest is on top, and the rest move down.
+
+Press a key to bring its app forward.
+
+App Stack is a personal project. It isn't affiliated with or endorsed by
+Elgato or Apple.
+
+## What you need
+
+- macOS 14 or later. It has only been tried on Apple silicon; it is built for
+  Intel too, but that is untested.
+- Stream Deck 7.1 or later.
+- To build it: Node.js 22.18 or later, and Swift, which comes with Xcode or
+  `xcode-select --install`.
+
+## Install
+
+There's no ready-made download yet. In this folder, run:
+
+```sh
+npm ci
+npm run pack
+open dist/io.github.al8.appstack.streamDeckPlugin
+```
+
+Stream Deck then asks whether to install it. macOS shouldn't ask for any
+permissions.
+
+## Set up the keys
+
+Drag **Recent App** from **App Stack** in Stream Deck's list of actions onto as
+many keys as you like. Each new key takes the next slot: slot 1 is the most
+recent app, slot 2 the one before it, and so on. You can change a key's slot in
+its settings. Each Stream Deck can have a different number of keys.
+
+Apps that are open but not used yet fill the keys after the ones you have
+used. A key with nothing to show has a faint outline.
+
+These settings apply to every key:
+
+| Setting | What it does |
+| --- | --- |
+| Active app | **Show** puts the app you're in on slot 1. **Hide** leaves it out, so slot 1 goes back to the previous app |
+| Quit apps | **Remove** takes an app off the keys when it quits. **Keep as launchers** leaves it there in gray |
+| Show app names | Adds the name under each icon |
+| Ignore | Apps that never show. Stream Deck itself and apps without a Dock icon never do |
+
+With **Keep as launchers**, tap a gray key to reopen its app. To move the app
+to the bottom of the stack instead, hold the key until it says "Let go to hide"
+in green, about 2 seconds, and let go.
+
+## If something is wrong
+
+| Problem | Try |
+| --- | --- |
+| The keys show nothing | Quit Stream Deck and open it again |
+| A key shows a yellow alert when pressed | macOS couldn't open that app. It may have been moved or deleted |
+
+## Privacy
+
+App Stack notices which apps open, quit and come forward. It doesn't see
+windows, documents or what you type, and it sends nothing over the internet.
+
+It saves the names and IDs of recent apps on your Mac, in
+`~/Library/Application Support/io.github.al8.appstack/history.json`, so the
+order survives a restart.
+
+## Remove
+
+Uninstall App Stack in Stream Deck's settings, then delete the
+`io.github.al8.appstack` folder in `~/Library/Application Support`.
+
+## Work on it
+
+| Command | What it does |
+| --- | --- |
+| `npm run build:helper` | Builds the Swift helper, which talks to macOS. Do this first |
+| `npm run check` | Checks types, builds the plugin and runs the tests |
+| `npm run test:helper` | Tests the helper. It switches between Finder and Safari for a few seconds |
+| `npm run link` | Makes Stream Deck run the plugin from this folder |
+| `npm run mockup` | Rebuilds the [simulator](docs/mockups/simulator.html), which you can open in a browser |
+
+Before installing a packed copy, undo the link with
+`npx streamdeck unlink io.github.al8.appstack`.
+
+[docs/plan.md](docs/plan.md) has the design and the decisions behind it.
+
+## License
+
+[MIT](LICENSE)

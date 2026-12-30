@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "io.github.al8.appstack",
 	"Name": "App Stack",
-	"Version": "0.0.0.1",
+	"Version": "0.1.0.0",
 	"Author": "Alan Wang",
 	"Description": "Shows your most recently used apps on keys. Press one to go back to it.",
 	"Category": "App Stack",

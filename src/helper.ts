@@ -1,4 +1,5 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { chmodSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 import type { App } from "./app-list.ts";
@@ -30,6 +31,9 @@ export class Helper {
 	}
 
 	start(): void {
+		try {
+			chmodSync(this.#path, 0o755); // "streamdeck pack" drops the permission to run it.
+		} catch {} // If that matters, starting it fails too, and that is reported.
 		const child = spawn(this.#path);
 		const startedAt = Date.now();
 		this.#child = child;
