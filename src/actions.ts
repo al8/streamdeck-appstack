@@ -9,7 +9,9 @@ const BLANK = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w
 const settings: Settings = { ...defaults, excluded: ["com.elgato.StreamDeck"] };
 
 type Icon = { png: string; dimmed: string };
-type Key = { send: (image: string) => Promise<void>; drawn?: string };
+/** What Stream Deck saves for one key. */
+type KeySettings = { slot?: number };
+type Key = { device: string; slot: number; send: (image: string) => Promise<void>; drawn?: string };
 
 /** Every key on show. They share one list of recent apps and one helper. */
 class Keys {
@@ -27,9 +29,15 @@ class Keys {
 		this.#helper.start();
 	}
 
-	add(id: string, send: Key["send"]): void {
-		this.#keys.set(id, { send });
+	/** Returns the key's slot: the saved one, or the lowest that no other key on show on its device has. */
+	add(id: string, device: string, saved: number | undefined, send: Key["send"]): number {
+		this.#keys.delete(id);
+		const used = this.#onDevice(device).map((k) => k.slot);
+		let slot = saved ?? 1;
+		while (saved === undefined && used.includes(slot)) slot++;
+		this.#keys.set(id, { device, slot, send });
 		this.#draw();
+		return slot;
 	}
 
 	remove(id: string): void {
@@ -37,14 +45,18 @@ class Keys {
 	}
 
 	/** Resolves to false if the app couldn't be brought forward. An empty key does nothing. */
-	async press(): Promise<boolean> {
-		const app = this.#app();
-		return app === null || this.#helper.open(app);
+	async press(id: string): Promise<boolean> {
+		const key = this.#keys.get(id);
+		const app = key && this.#app(key);
+		return !app || this.#helper.open(app);
 	}
 
-	/** The previous app. Every key shows it for now; slots come with stage c. */
-	#app(): string | null {
-		return arrange([], this.#state, settings, 1)[0] ?? null;
+	#onDevice(device: string): Key[] {
+		return [...this.#keys.values()].filter((k) => k.device === device);
+	}
+
+	#app(key: Key): string | null {
+		return arrange([], this.#state, settings, key.slot)[key.slot - 1] ?? null;
 	}
 
 	#receive(event: HelperEvent): void {
@@ -71,10 +83,9 @@ class Keys {
 	}
 
 	#draw(): void {
-		const image = this.#image(this.#app());
-		if (!image) return;
 		for (const key of this.#keys.values()) {
-			if (image === key.drawn) continue;
+			const image = this.#image(this.#app(key));
+			if (!image || image === key.drawn) continue;
 			key.drawn = image;
 			key.send(image).catch((error) => streamDeck.logger.warn("Couldn't draw a key", error));
 		}
@@ -97,16 +108,19 @@ class Keys {
 export const keys = new Keys();
 
 @action({ UUID: "io.github.al8.appstack.recent-app" })
-export class RecentAppKey extends SingletonAction {
-	override onWillAppear({ action }: WillAppearEvent): void {
-		if (action.isKey()) keys.add(action.id, (image) => action.setImage(image));
+export class RecentAppKey extends SingletonAction<KeySettings> {
+	override async onWillAppear({ action, payload }: WillAppearEvent<KeySettings>): Promise<void> {
+		if (!action.isKey()) return;
+		const { slot: saved } = payload.settings;
+		const slot = keys.add(action.id, action.device.id, saved, (image) => action.setImage(image));
+		if (slot !== saved) await action.setSettings({ ...payload.settings, slot });
 	}
 
-	override onWillDisappear(ev: WillDisappearEvent): void {
+	override onWillDisappear(ev: WillDisappearEvent<KeySettings>): void {
 		keys.remove(ev.action.id);
 	}
 
-	override async onKeyDown(ev: KeyDownEvent): Promise<void> {
-		if (!(await keys.press())) await ev.action.showAlert();
+	override async onKeyDown(ev: KeyDownEvent<KeySettings>): Promise<void> {
+		if (!(await keys.press(ev.action.id))) await ev.action.showAlert();
 	}
 }

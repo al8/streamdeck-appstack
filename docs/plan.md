@@ -9,12 +9,12 @@ Last updated: 2026-12-30
 | Stage | What | Status |
 |---|---|---|
 | a | Swift helper on its own | Done |
-| b | One key that shows the previous app and switches to it | Built and linked. Waiting to be tested on real keys |
-| c | Several slots with true stack ordering | Not started |
-| d | Settings, fixed positions, ignored apps, saved history | Not started. List logic and mockup done |
+| b | One key that shows the previous app and switches to it | Done |
+| c | Several slots with true stack ordering | Done |
+| d | Settings, fixed positions, ignored apps, saved history | In progress |
 | e | README and packaged plugin | Not started |
 
-**Next:** restart Stream Deck and try stage b on real keys.
+**Next:** finish stage d and try it on real keys.
 
 ## Goal
 
@@ -81,27 +81,28 @@ Stream Deck app <-> plugin.js <-> helper <-> macOS
 - [x] 20 of 20 switches worked without Accessibility access
 - [x] `osascript` version saved, and it passes the same checks
 
-### b) One key
+### b) One key: done
 
 - [x] Plugin with one "Recent App" action
 - [x] Restarts its helper after a crash
 - [x] Tested against a stand-in for Stream Deck, on Stream Deck's own Node 24
 - [x] Linked to the real Stream Deck app
-- [ ] Loaded by Stream Deck. It did not notice the new link while running, so it needs a restart
-- [ ] Real key presses switch back and forth between two apps
-- [ ] No macOS permission prompt appears
+- [x] Loaded by Stream Deck (8.0.1). It did not notice the new link until it was restarted
+- [x] Real key presses switch back and forth between two apps
+- [x] No macOS permission prompt appears
 
-Every "Recent App" key shows the same app until stage c. History isn't saved until stage d, so the key starts blank until you switch apps once.
+### c) Several slots: done
 
-### c) Several slots
+- [x] Slot numbers, with new keys taking the lowest unused one on show on that device
+- [x] 4 keys on the Neo and 5 on the 15-key Stream Deck, updating together
+- [x] Icons look right on real keys
 
-- [ ] Slot numbers, with new keys taking the lowest unused one
-- [ ] 4 keys on the Neo and 5 on the 15-key Stream Deck, updating together
-- [ ] Icons and dimming look right on real keys
-- [ ] Changing pages and profiles works
+Until stage d, slot numbers can't be changed by hand, and a copied key keeps the slot of the original. History isn't saved yet, so keys start blank and fill up as you use apps.
 
 ### d) Settings and history
 
+- [ ] Dimmed icons look right on real keys
+- [ ] Changing pages and profiles works
 - [ ] Settings page matching the mockup
 - [ ] Fixed positions, open app, quit apps, ignored apps, app name
 - [ ] Saved history, restored after a restart
@@ -127,13 +128,13 @@ Every "Recent App" key shows the same app until stage c. History isn't saved unt
 
 ## Still unproven
 
-- Whether switching works the same when Stream Deck starts the helper (stage b)
 - Whether Elgato has signing rules for plugins that include a program (ask before submitting)
 - The Swift helper's own fallback to `open -b`. The command works, but that path has never been needed
 - Intel Macs. We have none to test on
 
 ## Working rules
 
+- To load a new build: `npm run build`, then `npx streamdeck restart io.github.al8.appstack`. Stream Deck ignores the restart unless developer mode is on (`npx streamdeck dev`, and `--disable` to turn it off).
 - Commit, push and link the plugin only when asked.
 - Mockups stay in the repo. Ask before hosting anything.
 - Change the mockup before changing the interface.
