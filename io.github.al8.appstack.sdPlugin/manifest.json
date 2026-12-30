@@ -28,6 +28,7 @@
 			"UUID": "io.github.al8.appstack.recent-app",
 			"Icon": "imgs/actions/recent-app",
 			"Tooltip": "Shows a recently used app, and switches to it",
+			"PropertyInspectorPath": "ui/recent-app.html",
 			"Controllers": [
 				"Keypad"
 			],
@@ -37,7 +38,9 @@
 			"States": [
 				{
 					"Image": "imgs/actions/key",
-					"ShowTitle": false
+					"ShowTitle": true,
+					"TitleAlignment": "bottom",
+					"FontSize": 9
 				}
 			]
 		}

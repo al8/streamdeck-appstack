@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empty key ideas</title>
+<style>
+body{margin:0;background:#8f3d0c;color:#fff;font:16px/1.5 -apple-system,sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 16px}h1{margin:0 0 4px;font-size:32px;line-height:1.1}p{margin:0;max-width:65ch}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:24px}
+h2{font-size:19px;margin:0 0 8px}.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#1b1b1e;padding:14px;border-radius:18px;margin-bottom:10px}
+svg{display:block;width:100%;border-radius:14%;background:#000}
+</style></head><body><main>
+<h1>Empty key ideas</h1><p>Two apps in use, then two keys with nothing to show. App icons are stand-ins.</p>
+<div class="ideas" id="ideas"></div></main>
+<script>
+const app=(c,t)=>`<rect x="14" y="14" width="116" height="116" rx="27" fill="${c}"/><text x="72" y="90" text-anchor="middle" font-size="52" font-weight="800" font-family="Helvetica" fill="#fff">${t}</text>`
+const cards=c=>`<g transform="translate(18 18) scale(.75)" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"><path d="M58 28h48a14 14 0 0 1 14 14v48"/><rect x="26" y="48" width="70" height="70" rx="16"/></g>`
+const ideas=[
+['A. Outline','A faint app-shaped outline. Reads as "a space for an app" and stays quiet.',()=>'<rect x="17" y="17" width="110" height="110" rx="25" fill="none" stroke="#3A3A42" stroke-width="4"/>'],
+['B. Soft tile','A dark gray app shape, like a placeholder on a phone while it loads.',()=>'<rect x="14" y="14" width="116" height="116" rx="27" fill="#1E1E23"/>'],
+['C. App Stack mark','The plugin\'s own icon, very dim. Shows which keys belong to it.',()=>cards('#3A3A42')],
+['D. Slot number','The key\'s slot, faint. Useful while setting up, less so later.',n=>`<text x="72" y="92" text-anchor="middle" font-size="58" font-weight="600" font-family="Helvetica" fill="#3A3A42">${n}</text>`],
+['E. Fading stack','Outlines that fade with each empty key, as if the stack runs out.',n=>`<rect x="17" y="17" width="110" height="110" rx="25" fill="none" stroke="${n===3?'#4A4A54':'#26262C'}" stroke-width="4"/>`],
+['F. Apps button','A faint grid. Pressing it opens the Mac\'s Apps view, so the key does something.',()=>[0,1,2].flatMap(y=>[0,1,2].map(x=>`<rect x="${36+x*27}" y="${36+y*27}" width="18" height="18" rx="5" fill="#3A3A42"/>`)).join('')]]
+document.getElementById('ideas').innerHTML=ideas.map(([t,d,f])=>`<section><h2>${t}</h2><div class="deck">${[app('#0f6fd6','Sa'),app('#0a5f9e','VS'),f(3),f(4)].map(x=>`<svg viewBox="0 0 144 144">${x}</svg>`).join('')}</div><p>${d}</p></section>`).join('')
+</script></body></html>

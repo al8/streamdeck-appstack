@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Recent App</title>
+		<style>
+			body { margin: 0; padding: 12px; background: #2d2d2d; color: #d8d8d8; font: 12px -apple-system, "Segoe UI", sans-serif; }
+			h2 { margin: 18px 0 8px; font-size: 12px; color: #fff; }
+			h2:first-child { margin-top: 0; }
+			.row { display: flex; gap: 12px; margin: 0 0 10px; padding: 0; border: 0; align-items: flex-start; }
+			.row > span { flex: none; width: 80px; line-height: 28px; text-align: right; color: #a0a0a0; }
+			.row > div { flex: 1; min-width: 0; }
+			select, button { height: 28px; padding: 0 8px; background: #3d3d3d; color: inherit; border: 1px solid #555; border-radius: 4px; font: inherit; }
+			select { width: 100%; }
+			.inline { color: #a0a0a0; }
+			.inline select { width: 60px; margin-right: 6px; color: #d8d8d8; }
+			.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+			.choices label { position: relative; }
+			.choices input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+			.choices i { display: block; padding: 0 10px; line-height: 26px; font-style: normal; background: #3d3d3d; border: 1px solid #555; border-radius: 4px; }
+			.choices input:checked + i { background: #0a6cce; border-color: #0a6cce; color: #fff; }
+			select:focus-visible, button:focus-visible, .check:focus-visible, .choices input:focus-visible + i { outline: 2px solid #6db3ff; outline-offset: 1px; }
+			.line { display: flex; gap: 8px; align-items: center; }
+			.check { width: 16px; height: 16px; margin: 6px 0; }
+			p { margin: 6px 0 0; line-height: 1.45; color: #a0a0a0; }
+			ul { margin: 6px 0 0; padding: 0; list-style: none; }
+			li { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+			li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		</style>
+	</head>
+	<body>
+		<h2>This key</h2>
+		<label class="row"><span>Slot</span><div class="inline"><select id="slot"></select> 1 is the most recent</div></label>
+
+		<h2>All Recent App keys</h2>
+		<div class="row" role="radiogroup" aria-labelledby="l-active"><span id="l-active">Active app</span><div>
+			<div class="choices">
+				<label><input type="radio" name="activeApp" value="show" /><i>Show</i></label>
+				<label><input type="radio" name="activeApp" value="hide" /><i>Hide</i></label>
+			</div>
+			<p id="note-activeApp"></p>
+		</div></div>
+		<div class="row" role="radiogroup" aria-labelledby="l-quit"><span id="l-quit">Quit apps</span><div>
+			<div class="choices">
+				<label><input type="radio" name="quitApps" value="remove" /><i>Remove</i></label>
+				<label><input type="radio" name="quitApps" value="keep" /><i>Keep as launchers</i></label>
+			</div>
+			<p id="note-quitApps"></p>
+		</div></div>
+		<label class="row"><span></span><div class="line"><input id="names" class="check" type="checkbox" /> Show app names</div></label>
+		<label class="row"><span>Ignore</span><div><select id="ignore"></select></div></label>
+		<div class="row"><span></span><div><ul id="ignored"></ul></div></div>
+		<script src="recent-app.js"></script>
+	</body>
+</html>

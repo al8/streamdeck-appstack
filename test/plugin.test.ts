@@ -22,8 +22,9 @@ send({ event: "ready", running: ["Mail", "Safari", "Notes"].map(app), front: "Ma
 send({ event: "activated", ...app("Safari") });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
 	const { open, icon } = JSON.parse(line);
-	if (icon) send({ event: "icon", id: icon, ok: true, png: icon, dimmed: "dim-" + icon });
+	if (icon) send({ event: "icon", id: icon, ok: true, png: icon, closed: ["dim-", "hold1-", "hold2-", "hold3-", "green-"].map((look) => look + icon) });
 	if (open) require("node:fs").appendFileSync(${JSON.stringify(`${pidFile}.opened`)}, open + " ");
+	if (open === "Broken") return setTimeout(send, 100, { event: "opened", id: open, ok: false, method: "open" });
 	if (open === "Notes") return send({ event: "opened", id: open, ok: false, method: "open" });
 	if (open) send({ event: "activated", ...app(open) });
 	if (open) send({ event: "opened", id: open, ok: true, method: "workspace" });
@@ -34,10 +35,12 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
 }).on("close", () => process.exit());
 `;
 
-test("the built plugin gives keys slots, shows recent apps, switches to them, and restarts its helper", { skip: !existsSync(bundle) && "run npm run build first", timeout: 20_000 }, async (t) => {
+test("the built plugin shows recent apps in slots, switches to them, follows its settings, and remembers them", { skip: !existsSync(bundle) && "run npm run build first", timeout: 30_000 }, async (t) => {
 	const dir = mkdtempSync(join(tmpdir(), "appstack-"));
 	const helper = join(dir, "helper.cjs");
 	const pidFile = join(dir, "pid");
+	const history = join(dir, "history.json");
+	let globalSettings: object = { activeApp: "hide" };
 	writeFileSync(helper, fakeHelper(pidFile), { mode: 0o755 });
 
 	const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
@@ -49,13 +52,18 @@ test("the built plugin gives keys slots, shows recent apps, switches to them, an
 		for (;;) {
 			const i = received.findIndex(match);
 			if (i >= 0) return received.splice(0, i + 1).at(-1);
-			await new Promise<void>((r) => (wake = r));
+			await new Promise<void>((r, reject) => {
+				wake = r;
+				t.signal.addEventListener("abort", () => reject(new Error(`timed out. Images: ${JSON.stringify([...images])}`)), { once: true });
+			});
 		}
 	};
 	server.on("connection", (s: any) => {
 		socket = s;
 		s.on("message", (raw: Buffer) => {
-			received.push(JSON.parse(raw.toString()));
+			const m = JSON.parse(raw.toString());
+			if (m.event === "getGlobalSettings") s.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: m.id, payload: { settings: globalSettings } }));
+			received.push(m);
 			wake();
 		});
 	});
@@ -72,11 +80,12 @@ test("the built plugin gives keys slots, shows recent apps, switches to them, an
 			{ id: "deck", name: "Deck", size: { columns: 5, rows: 3 }, type: 0 },
 		],
 	};
-	const plugin = spawn(
+	const start = () => spawn(
 		process.execPath,
 		[bundle, "-port", String((server.address() as AddressInfo).port), "-pluginUUID", uuid, "-registerEvent", "registerPlugin", "-info", JSON.stringify(info)],
-		{ cwd: join(bundle, "../.."), env: { ...process.env, APPSTACK_HELPER: helper, APPSTACK_TEST_NODE: process.execPath }, signal: t.signal, stdio: ["ignore", "inherit", "inherit"] },
+		{ cwd: join(bundle, "../.."), env: { ...process.env, APPSTACK_HELPER: helper, APPSTACK_HISTORY: history, APPSTACK_TEST_NODE: process.execPath }, signal: t.signal, stdio: ["ignore", "inherit", "inherit"] },
 	);
+	let plugin = start();
 	plugin.on("error", () => {}); // The signal stops it if the test times out.
 	const send = (event: string, context = "A", settings = {}, device = "neo") =>
 		socket.send(
@@ -91,10 +100,12 @@ test("the built plugin gives keys slots, shows recent apps, switches to them, an
 	/** The latest image and slot sent to each key. */
 	const images = new Map<string, string>();
 	const slots = new Map<string, number>();
+	const titles = new Map<string, string>();
 	const until = async (done: () => boolean) => {
 		while (!done()) {
 			const m = await next(() => true);
 			if (m.event === "setImage") images.set(m.context, m.payload.image);
+			if (m.event === "setTitle") titles.set(m.context, m.payload.title);
 			if (m.event === "setSettings") slots.set(m.context, m.payload.slot);
 		}
 	};
@@ -109,8 +120,8 @@ test("the built plugin gives keys slots, shows recent apps, switches to them, an
 		send("willAppear", "D", {}, "deck");
 		await until(() => slots.size === 3);
 		assert.deepEqual(Object.fromEntries(slots), { A: 1, B: 2, D: 1 });
-		// Notes is running but hasn't been used yet, so slot 2 is empty.
-		await shows({ A: "Mail", B: "", C: "", D: "Mail" });
+		// Notes is running but hasn't been used yet, so it comes last.
+		await shows({ A: "Mail", B: "Notes", C: "Notes", D: "Mail" });
 
 		// A key added between others takes the free slot.
 		send("willDisappear", "A");
@@ -139,6 +150,68 @@ test("the built plugin gives keys slots, shows recent apps, switches to them, an
 		process.kill(Number(pid), "SIGKILL");
 		await shows({ A: "Mail", B: "Notes", C: "Notes", D: "Mail" });
 		assert.notEqual(readFileSync(pidFile, "utf8"), pid);
+
+				// The settings page asks for apps, then ignores one. Its keys close up.
+		send("propertyInspectorDidAppear", "A");
+		socket.send(JSON.stringify({ event: "sendToPlugin", action: `${uuid}.recent-app`, context: "A", payload: { event: "getApps" } }));
+		const { payload } = await next((m) => m.event === "sendToPropertyInspector");
+		assert.deepEqual(payload.apps.map((a: any) => a.id), ["Safari", "Mail", "Notes"]);
+		const choose = (settings: object) => {
+			globalSettings = settings;
+			socket.send(JSON.stringify({ event: "didReceiveGlobalSettings", payload: { settings } }));
+		};
+		choose({ activeApp: "hide", excluded: ["Mail"] });
+		await shows({ A: "Notes", B: "" });
+		choose({ names: true });
+		await shows({ A: "Safari", B: "Mail" });
+		await until(() => titles.get("A") === "Safari" && titles.get("B") === "Mail");
+		send("didReceiveSettings", "B", { slot: 3 });
+		await shows({ B: "Notes" });
+
+		plugin.kill();
+		await new Promise((r) => plugin.once("exit", r));
+		received.length = 0;
+		// Only the history knows about Music, which isn't running.
+		const saved = JSON.parse(readFileSync(history, "utf8"));
+		assert.deepEqual(saved.recent.map((a: any) => a.id), ["Safari", "Mail", "com.elgato.StreamDeck", "Notes"]);
+		saved.recent.unshift({ id: "Music", name: "Music" }, { id: "Broken", name: "Broken" });
+		writeFileSync(history, JSON.stringify(saved));
+		globalSettings = { quitApps: "keep" };
+		images.clear();
+		plugin = start();
+		plugin.on("error", () => {});
+		await next((m) => m.event === "registerPlugin");
+		send("willAppear", "A", { slot: 1 });
+		send("willAppear", "B", { slot: 3 });
+		send("willAppear", "C", { slot: 5 });
+		send("willAppear", "D", { slot: 6 });
+		await shows({ A: "Safari", B: "dim-Music", C: "Notes", D: "" });
+
+		// One that won't open is in color while it tries, then gray again with an alert.
+		send("willAppear", "E", { slot: 4 });
+		await shows({ E: "dim-Broken" });
+		send("keyDown", "E", { slot: 4 });
+		send("keyUp", "E", { slot: 4 });
+		await shows({ E: "Broken" });
+		await shows({ E: "dim-Broken" });
+		await next((m) => m.event === "showAlert" && m.context === "E");
+		send("willDisappear", "E");
+
+		// Holding it goes through each step, and letting go at the last sinks it without opening it.
+		const count = opened();
+		send("keyDown", "B", { slot: 3 });
+		for (const look of ["hold1", "hold2", "hold3", "green"]) await shows({ B: `${look}-Music` });
+		send("keyUp", "B", { slot: 3 });
+		await shows({ B: "dim-Broken", C: "dim-Music" });
+		await new Promise((r) => setTimeout(r, 100));
+		assert.equal(opened(), count);
+
+		// A tap opens it, with no step on the way.
+		send("keyDown", "C", { slot: 5 });
+		await new Promise((r) => setTimeout(r, 100));
+		assert.match(images.get("C")!, /,dim-Music$/);
+		send("keyUp", "C", { slot: 5 });
+		await shows({ A: "Music", B: "Mail", C: "Notes" });
 	} finally {
 		plugin.kill();
 		server.close();

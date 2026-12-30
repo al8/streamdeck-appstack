@@ -57,8 +57,9 @@ console.log("20 switches:", counts, `median ${times[10].toFixed(0)} ms, slowest 
 assert.deepEqual(await open("com.example.missing"), { event: "opened", id: "com.example.missing", ok: false, method: "not_found" });
 helper.stdin.write("nonsense\n");
 const icon = await ask({ icon: "com.apple.Safari" }, (m) => m.event === "icon");
-assert.notEqual(icon.png, icon.dimmed);
-for (const image of [icon.png, icon.dimmed]) {
+const images = [icon.png, ...icon.closed];
+assert.equal(new Set(images).size, 6);
+for (const image of images) {
 	const png = Buffer.from(image, "base64");
 	assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [144, 144]);
 }

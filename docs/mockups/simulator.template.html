@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>App stack key simulator</title>
-<meta name="claude:search" content="A simulator for a Stream Deck plugin that puts recently used Mac apps on keys. Switch and quit pretend apps in a Dock, press keys on a Stream Deck Neo and a 15-key Stream Deck, and change ordering, quit and ignore settings to see how the icons move. Dark devices on an orange desktop, with a settings panel mockup below.">
+<meta name="claude:search" content="A simulator for a Stream Deck plugin that puts recently used Mac apps on keys. Switch and quit pretend apps in a Dock, press keys on a Stream Deck Neo and a 15-key Stream Deck, and change the active app, quit app and ignore settings to see how the icons move. Dark devices on an orange desktop, with a settings panel mockup below.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1d1712,#f6efe8);--soft:light-dark(#f4ece4,#2a231d);--line:light-dark(#85776a,#8f8173);--desk:light-dark(#ff8a3d,#8f3d0c);--deskink:light-dark(#1d1712,#fff);--act:light-dark(#0b5a50,#5fd3c0);--on:light-dark(#fff,#06231f)}
@@ -20,7 +20,7 @@ select{width:100%}:focus-visible{outline:3px solid var(--act);outline-offset:2px
 .device h3{font-weight:600;font-size:15px;margin:0 0 10px}
 .keys{display:grid;gap:clamp(5px,.9vw,10px)}
 .key{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:16%;background:#050506;display:grid;place-items:center;position:relative;overflow:hidden}
-.key:disabled{cursor:default}.key .off{filter:grayscale(1) brightness(.5)}.key.spare{background:#29292d;color:#b9b9c2;font-size:22px}.key .icon{width:78%}
+.key:disabled{cursor:default}.key .off{filter:grayscale(1) brightness(.21)}.key .hint{inset:0;display:grid;place-content:center;background:none;color:#6b6b6b;font-weight:700;font-size:clamp(13px,1.9vw,20px);line-height:1.1;white-space:pre;text-align:center}.key .empty{width:78%}.key.spare{background:#29292d;color:#b9b9c2;font-size:22px}.key .icon{width:78%}
 .key span{position:absolute;inset:auto 0 0;background:#000b;color:#fff;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:26px;margin:12px 22% 0;border-radius:8px;background:#050506}
 .icon{display:block;width:100%;border-radius:22%}
@@ -32,7 +32,7 @@ select{width:100%}:focus-visible{outline:3px solid var(--act);outline-offset:2px
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button[aria-pressed=true]{background:var(--act);color:var(--on);border-color:var(--act);font-weight:600}
 .panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
-.field{margin-bottom:18px}.field>label,.field>b{display:block;font-weight:600;margin-bottom:6px}
+#slot{width:90px}.inline{display:flex;gap:12px;align-items:center}.field{margin-bottom:18px}.field>label,.field>b{display:block;font-weight:600;margin-bottom:6px}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--act)}
 pre{background:var(--soft);border-radius:12px;padding:14px;font-size:13px;line-height:1.45;overflow-x:auto;margin:0}code{overflow-wrap:anywhere}
 @media(max-width:620px){.devices,.panels{grid-template-columns:minmax(0,1fr)}}
@@ -53,13 +53,12 @@ pre{background:var(--soft);border-radius:12px;padding:14px;font-size:13px;line-h
 <div class="panels">
 <div><h3>This key</h3>
 <div class="field"><label for="keypick">Selected key</label><select id="keypick"></select></div>
-<div class="field"><label for="slot">Slot number (1 is most recent)</label><select id="slot"></select></div>
-<label class="check"><input type="checkbox" id="title">Show app name</label>
+<div class="field"><label for="slot">Slot</label><div class="inline"><select id="slot"></select><span>1 is the most recent</span></div></div>
 <button id="remove">Remove this key</button></div>
 <div><h3>All Recent App keys</h3>
-<div class="field"><b>Ordering</b><div class="seg" id="ordering"></div></div>
-<div class="field"><b>Open app</b><div class="seg" id="openApp"></div></div>
-<div class="field"><b>Apps that have quit</b><div class="seg" id="quitApps"></div></div>
+<div class="field"><b>Active app</b><div class="seg" id="activeApp"></div></div>
+<div class="field"><b>Quit apps</b><div class="seg" id="quitApps"></div></div>
+<label class="check"><input type="checkbox" id="names">Show app names</label>
 <div class="field"><label for="ignore">Ignore an app</label><select id="ignore"></select><div class="row" id="ignored"></div></div></div>
 </div></section>
 <section class="band"><h2>The history file, live</h2>
@@ -74,19 +73,20 @@ const app=id=>apps.find(a=>a.id===id)
 const icon=(a,off)=>`<svg class="icon${off?' off':''}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${a.color}"/><path d="M0 0h100v46Q50 60 0 46z" fill="#fff" opacity=".12"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="800" font-family="Figtree,system-ui" fill="#fff">${a.mark}</text></svg>`
 const devices={neo:{name:'Neo',total:8,count:4},deck:{name:'15-key',total:15,count:5}}
 const fresh=()=>{
-  let state={recent:[],running:[],closed:[],front:null}
+  let state=launch({recent:[],running:[],front:null},{id:'com.apple.finder',name:'Finder'})
   for(const id of ['com.apple.Notes','com.apple.mail','com.apple.MobileSMS','com.spotify.client','com.apple.Safari','com.microsoft.VSCode'])state=activate(state,{id,name:app(id).name})
   state.running.push(SD)
-  const keys={};for(const d in devices)keys[d]=Array.from({length:devices[d].total},(_,i)=>i<devices[d].count?{slot:i+1,title:false}:null)
-  return{state,settings:{...defaults,excluded:[]},keys,layouts:{neo:[],deck:[]},pick:'neo:0',tool:'switch',msg:'VS Code is in front. Slot 1 goes back to Safari.'}
+  const keys={};for(const d in devices)keys[d]=Array.from({length:devices[d].total},(_,i)=>i<devices[d].count?{slot:i+1}:null)
+  return{state,settings:{...defaults,excluded:[]},keys,pick:'neo:0',tool:'switch',msg:'VS Code is active, in slot 1. Slot 2 goes back to Safari. Finder is open but not used yet, so it comes last.'}
 }
-let m,past=[]
-const layout=()=>{for(const d in devices)m.layouts[d]=arrange(m.layouts[d],m.state,{...m.settings,excluded:[SD,...m.settings.excluded]},Math.max(0,...m.keys[d].map(k=>k?.slot??0)))}
-const change=(msg,fn)=>{past.push(JSON.stringify(m));fn();if(msg)m.msg=msg;layout();draw()}
+let m,past=[],hold=0,wasHeld=false
+const gray=n=>'#'+Math.max(16,Math.round(80*.65**n)).toString(16).repeat(3)
+const shown=()=>visible(m.state,{...m.settings,excluded:[SD,...m.settings.excluded]})
+const change=(msg,fn)=>{past.push(JSON.stringify(m));fn();if(msg)m.msg=msg;draw()}
 const open=id=>{const a=app(id),was=m.state.running.includes(id)
   if(m.state.front===id)return change(`${a.name} is already in front, so nothing changes.`,()=>{})
   const skip=id===SD||m.settings.excluded.includes(id)
-  change(`${a.name} ${was?'came forward':'was launched'}.${skip?m.settings.ordering==='stack'?' It is ignored, so slot 1 is the last real app you used.':' It is ignored, so it never takes a key.':''}`,()=>{m.state=activate(m.state,{id,name:a.name})})}
+  change(`${a.name} ${was?'came forward':'was launched'}.${skip?' It is ignored, so slot 1 is the last real app you used.':''}`,()=>{m.state=activate(m.state,{id,name:a.name})})}
 const close=id=>{const a=app(id)
   if(!m.state.running.includes(id))return change(`${a.name} isn't running.`,()=>{})
   change('',()=>{const wasFront=m.state.front===id;m.state=quit(m.state,id);m.msg=`${a.name} quit.`
@@ -97,38 +97,47 @@ const seg=(el,opts,val,set)=>{el.innerHTML=opts.map(([v,t])=>`<button data-v="${
 const draw=()=>{
   const {state:s,settings:g}=m
   $('now').textContent=m.msg
+  const list=shown()
   for(const d in devices)$(d).innerHTML=Array.from({length:devices[d].total},(_,i)=>{const k=m.keys[d][i];if(!k)return`<button class="key spare" data-add="${i}" aria-label="Add a Recent App key at ${devices[d].name} key ${i+1}">+</button>`
-    const id=m.layouts[d][k.slot-1],a=id&&app(id),off=!s.running.includes(id)
-    return a?`<button class="key" data-id="${id}" aria-label="${devices[d].name} slot ${k.slot}: ${a.name}${off?', not running':''}">${icon(a,off)}${k.title?`<span>${a.name}</span>`:''}</button>`:`<button class="key" disabled aria-label="${devices[d].name} slot ${k.slot}: empty"></button>`}).join('')
+    const id=list[k.slot-1],a=id&&app(id),off=!s.running.includes(id)
+    return a?`<button class="key" data-id="${id}" aria-label="${devices[d].name} slot ${k.slot}: ${a.name}${off?', not running':''}">${icon(a,off)}${off?'<span class="hint">Hold to\nhide</span>':''}${g.names?`<span>${a.name}</span>`:''}</button>`:`<button class="key" disabled aria-label="${devices[d].name} slot ${k.slot}: empty"><svg class="empty" viewBox="0 0 110 110"><rect x="2" y="2" width="106" height="106" rx="25" fill="none" stroke-width="4" stroke="${gray(k.slot-1-list.length)}"/></svg></button>`}).join('')
   $('dock').innerHTML=apps.map(a=>`<button data-id="${a.id}" aria-current="${s.front===a.id}">${icon(a)}${a.name}<small>${s.front===a.id?'In front':s.running.includes(a.id)?'Running':'Not running'}</small></button>`).join('')
   seg($('tool'),[['switch','Switch or launch'],['quit','Quit']],m.tool,v=>{m.tool=v;draw()})
-  seg($('ordering'),[['stack','True stack'],['fixed','Fixed positions']],g.ordering,v=>change(v==='fixed'?'Fixed positions: icons stay put until a new app needs a slot.':'True stack: icons shift on every switch.',()=>{g.ordering=v}))
-  seg($('quitApps'),[['remove','Remove'],['keep','Keep as launchers']],g.quitApps,v=>change(v==='keep'?`Quit apps show dimmed, ${g.ordering==='stack'?'after the running ones':'in the slot they had'}. Press one to relaunch it.`:'Quit apps leave the keys.',()=>{g.quitApps=v}))
-  seg($('openApp'),[['hide','Leave off'],['show','Show in slot 1']],g.openApp,v=>change(v==='show'?'The open app now shows. In a true stack it is slot 1, and slot 2 goes back.':'The open app is left off, so slot 1 goes back.',()=>{g.openApp=v}))
+  seg($('quitApps'),[['remove','Remove'],['keep','Keep as launchers']],g.quitApps,v=>change(v==='keep'?'Quit apps stay in their place, in dark gray. Click one to relaunch it, or hold it until the text turns green to hide it at the bottom.':'Quit apps leave the keys.',()=>{g.quitApps=v}))
+  seg($('activeApp'),[['show','Show'],['hide','Hide']],g.activeApp,v=>change(v==='show'?'The active app is in slot 1, and slot 2 goes back.':'The active app is hidden, so slot 1 goes back.',()=>{g.activeApp=v}))
   const picks=Object.keys(devices).flatMap(d=>m.keys[d].flatMap((k,i)=>k?[`${d}:${i}`]:[]))
   if(!picks.includes(m.pick))m.pick=picks[0]??''
   $('keypick').innerHTML=picks.map(p=>{const [d,i]=p.split(':');return`<option value="${p}">${devices[d].name}, key ${+i+1}</option>`}).join('');$('keypick').value=m.pick
-  const k=key();for(const x of ['keypick','slot','title','remove'])$(x).disabled=!k
-  $('slot').innerHTML=Array.from({length:15},(_,n)=>`<option>${n+1}</option>`).join('');$('slot').value=k?.slot??'';$('title').checked=!!k?.title
+  const k=key();for(const x of ['keypick','slot','remove'])$(x).disabled=!k
+  $('slot').innerHTML=Array.from({length:15},(_,n)=>`<option>${n+1}</option>`).join('');$('slot').value=k?.slot??''
   $('ignore').innerHTML='<option value="">Choose a recent app</option>'+s.recent.filter(r=>r.id!==SD&&!g.excluded.includes(r.id)).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')
   $('ignored').innerHTML='<span>Always ignored: Stream Deck</span>'+g.excluded.map(x=>`<button data-x="${x}">Stop ignoring ${app(x).name}</button>`).join('')
+  $('names').checked=g.names
   $('undo').disabled=!past.length
-  $('file').textContent=JSON.stringify({version:1,recent:s.recent,closed:s.closed,layouts:m.layouts},null,2)
+  $('file').textContent=JSON.stringify({version:1,recent:s.recent},null,2)
 }
 for(const d in devices)$(d).onclick=e=>{const b=e.target.closest('button');if(!b)return
+  if(wasHeld){wasHeld=false;const id=b.dataset.id;return change(`${app(id).name} went to the bottom of the stack.`,()=>{m.state=sink(m.state,id)})}
   if(b.dataset.id)return open(b.dataset.id)
   const used=m.keys[d].map(k=>k?.slot);let slot=1;while(used.includes(slot))slot++
-  change(`Added a key for slot ${slot}.`,()=>{m.keys[d][b.dataset.add]={slot,title:false};m.pick=`${d}:${b.dataset.add}`})}
+  change(`Added a key for slot ${slot}.`,()=>{m.keys[d][b.dataset.add]={slot};m.pick=`${d}:${b.dataset.add}`})}
+for(const d in devices)$(d).onpointerdown=e=>{wasHeld=false;const b=e.target.closest('[data-id]');if(!b||m.state.running.includes(b.dataset.id))return
+  const label=b.querySelector('.hint'),t=[500,1000,1500,2000]
+  const step=n=>{if(n){wasHeld=n===4;label.style.color=['#999','#ccc','#fff','#33e659'][n-1];if(wasHeld)label.textContent='Let go\nto hide'}
+    if(n<4)hold=setTimeout(step,t[n]-(t[n-1]??0),n+1)}
+  step(0)}
+const endHold=()=>{clearTimeout(hold);for(const x of document.querySelectorAll('.hint')){x.style.color='';x.textContent='Hold to\nhide'}}
+addEventListener('pointerup',endHold);addEventListener('pointercancel',()=>{endHold();wasHeld=false})
 $('dock').onclick=e=>{const b=e.target.closest('[data-id]');if(b){const id=b.dataset.id;(m.tool==='quit'?close:open)(id);document.querySelector(`#dock [data-id="${id}"]`).focus()}}
 $('undo').onclick=()=>{m=JSON.parse(past.pop());draw()}
-$('reset').onclick=()=>{past=[];m=fresh();layout();draw()}
+$('reset').onclick=()=>{past=[];m=fresh();draw()}
 $('keypick').onchange=e=>{m.pick=e.target.value;draw()}
 $('remove').onclick=()=>change('Key removed. The other keys keep their slot numbers.',()=>{const [d,i]=m.pick.split(':');m.keys[d][i]=null})
 $('slot').onchange=e=>{const n=+e.target.value;change(`That key now shows slot ${n}.`,()=>{key().slot=n})}
-$('title').onchange=e=>{const v=e.target.checked;change(v?'App name shown on that key.':'App name hidden on that key.',()=>{key().title=v})}
+$('names').onchange=e=>{const v=e.target.checked;change(v?'App names shown.':'App names hidden.',()=>{m.settings.names=v})}
 $('ignore').onchange=e=>{const v=e.target.value;if(v)change(`${app(v).name} is now ignored.`,()=>{m.settings.excluded.push(v)})}
 $('ignored').onclick=e=>{const v=e.target.dataset.x;if(v)change(`${app(v).name} can appear again.`,()=>{m.settings.excluded=m.settings.excluded.filter(x=>x!==v)})}
-const start=d=>{m=d?.m??fresh();past=d?.past??[];layout();draw()}
+const start=d=>{m=d?.m??fresh();past=d?.past??[];draw()}
 const hot=window.claude?.hot
 hot?.snapshot?.(()=>({m,past:past.slice(-20)}))
 hot?.ready?hot.ready(start):start(hot?.data)

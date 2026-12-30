@@ -43,7 +43,7 @@ Helper to plugin:
 {"event":"launched","id":"com.apple.mail","name":"Mail"}
 {"event":"activated","id":"com.apple.mail","name":"Mail"}
 {"event":"quit","id":"com.apple.mail"}
-{"event":"icon","id":"com.apple.mail","ok":true,"png":"<base64>","dimmed":"<base64>"}
+{"event":"icon","id":"com.apple.mail","ok":true,"png":"<base64>","closed":["<base64>","…"]}
 {"event":"opened","id":"com.apple.mail","ok":true,"method":"workspace"}
 ```
 
@@ -70,7 +70,7 @@ Plugin to helper:
 4. If it is not, try `open -b <bundle id>` once and check again.
 5. Reply with `opened`, saying whether it worked and which method did it. If the app is no longer installed, reply with `ok: false`.
 
-**Icons.** 144 x 144 PNG, the size Elgato recommends for images set by a plugin. The helper makes the grayscale, dimmed version too, so the plugin needs no image library.
+**Icons.** 144 x 144 PNG, the size Elgato recommends for images set by a plugin. The helper also makes five gray versions for an app that has quit ("Hold to hide" at rest and getting brighter while held, then "Let go to hide" in green), so the plugin needs no image library.
 
 **Privacy.** The helper reads app names, bundle IDs and icons. It does not read window titles, contents or keystrokes, and it makes no network connections.
 

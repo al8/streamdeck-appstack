@@ -9,7 +9,7 @@ const input = $.NSFileHandle.fileHandleWithStandardInput;
 const UTF8 = 4;
 const PNG = 4;
 const REGULAR = 0;
-const SOURCE_ATOP = 5;
+const SOURCE_OVER = 2;
 
 const write = (handle, text) => handle.writeData($(text + "\n").dataUsingEncoding(UTF8));
 const send = (event, fields) => write($.NSFileHandle.fileHandleWithStandardOutput, JSON.stringify({ event, ...fields }));
@@ -52,19 +52,41 @@ function sendIcon(id) {
 	const url = locate(id);
 	if (url.isNil()) return send("icon", { id, ok: false });
 	const encode = (bitmap) => unwrap(bitmap.representationUsingTypeProperties(PNG, $({})).base64EncodedStringWithOptions(0));
-	const bitmap =
+	const newBitmap = () =>
 		$.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
 			null, 144, 144, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
 	const all = $.NSMakeRect(0, 0, 144, 144);
-	$.NSGraphicsContext.saveGraphicsState;
-	$.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(bitmap));
-	workspace.iconForFile(url.path).drawInRect(all);
-	const png = encode(bitmap);
-	$.NSColor.colorWithWhiteAlpha(0, 0.5).set;
-	$.NSRectFillUsingOperation(all, SOURCE_ATOP);
-	$.NSGraphicsContext.restoreGraphicsState;
-	const gray = bitmap.bitmapImageRepByConvertingToColorSpaceRenderingIntent($.NSColorSpace.genericGamma22GrayColorSpace, 0);
-	send("icon", { id, ok: true, png, dimmed: encode(gray) });
+	const drawn = (draw) => {
+		const bitmap = newBitmap();
+		$.NSGraphicsContext.saveGraphicsState;
+		$.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(bitmap));
+		draw();
+		$.NSGraphicsContext.restoreGraphicsState;
+		return bitmap;
+	};
+	const normal = drawn(() => workspace.iconForFile(url.path).drawInRect(all));
+	const gray = $.NSImage.alloc.initWithSize($.NSMakeSize(144, 144));
+	gray.addRepresentation(normal.bitmapImageRepByConvertingToColorSpaceRenderingIntent($.NSColorSpace.genericGamma22GrayColorSpace, 0));
+	const hint = (lines, color) =>
+		encode(drawn(() => {
+			// See-through rather than dark, which looks the same on a black key.
+			gray.drawInRectFromRectOperationFraction(all, all, SOURCE_OVER, 0.21);
+			const attributes = $.NSMutableDictionary.alloc.init;
+			attributes.setObjectForKey($.NSFont.boldSystemFontOfSize(32), $.NSFontAttributeName);
+			attributes.setObjectForKey(color, $.NSForegroundColorAttributeName);
+			// Centered by hand, because the number for centered text differs between Apple silicon and Intel.
+			for (const [text, y] of [[lines[0], 72], [lines[1], 34]]) {
+				const { width } = $(text).sizeWithAttributes(attributes);
+				$(text).drawAtPointWithAttributes($.NSMakePoint((144 - width) / 2, y), attributes);
+			}
+		}));
+	const fade = [0.42, 0.6, 0.8, 1].map((white) => hint(["Hold to", "hide"], $.NSColor.colorWithWhiteAlpha(white, 1)));
+	send("icon", {
+		id,
+		ok: true,
+		png: encode(normal),
+		closed: [...fade, hint(["Let go", "to hide"], $.NSColor.colorWithSRGBRedGreenBlueAlpha(0.2, 0.9, 0.35, 1))],
+	});
 }
 
 function handle(line) {

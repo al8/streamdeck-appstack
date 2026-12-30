@@ -7,7 +7,7 @@ export type HelperEvent =
 	| { event: "ready"; running: App[]; front: string | null }
 	| ({ event: "launched" | "activated" } & App)
 	| { event: "quit"; id: string }
-	| { event: "icon"; id: string; ok: true; png: string; dimmed: string }
+	| { event: "icon"; id: string; ok: true; png: string; closed: string[] }
 	| { event: "icon"; id: string; ok: false };
 type Opened = { event: "opened"; id: string; ok: boolean; method: string };
 

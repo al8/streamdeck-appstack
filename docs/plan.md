@@ -11,10 +11,10 @@ Last updated: 2026-12-30
 | a | Swift helper on its own | Done |
 | b | One key that shows the previous app and switches to it | Done |
 | c | Several slots with true stack ordering | Done |
-| d | Settings, fixed positions, ignored apps, saved history | In progress |
-| e | README and packaged plugin | Not started |
+| d | Settings, ignored apps, saved history | Done |
+| e | README and packaged plugin | In progress |
 
-**Next:** finish stage d and try it on real keys.
+**Next:** install the packaged plugin from a browser download, and decide which helper to ship.
 
 ## Goal
 
@@ -30,29 +30,32 @@ One action, "Recent App", goes on any number of keys, in any position. Each devi
 
 - Switching to an app moves it to the top of the list, without duplicates.
 - Pressing a key brings its app forward, or relaunches it if it has quit. If that fails, the key shows an alert.
-- An empty slot shows a blank key.
+- Running apps that haven't been used yet fill the keys after the ones that have.
+- An empty slot shows a faint outline of an app. Each one after the first is fainter, as if the stack runs out.
 - Background apps, menu bar only apps and Stream Deck itself never show.
-- While an ignored app is in front, slot 1 is the last real app used (true stack).
+- Icons shift on every switch, like a stack of cards.
+- While an ignored app is active, slot 1 is the last real app used.
 
 ### Settings for all keys
 
 | Setting | Default | Other choice |
 |---|---|---|
-| Ordering | **True stack:** icons shift on every switch | **Fixed positions:** icons stay put, and a new app replaces the least recently used one |
-| Open app | **Leave off:** slot 1 goes back to the previous app | **Show:** slot 1 is the open app and slot 2 goes back |
-| Apps that have quit | **Remove** | **Keep as launchers:** dimmed and gray, after all running apps, most recently quit first |
+| Active app | **Show:** slot 1 is the app you're in and slot 2 goes back | **Hide:** slot 1 goes back to the previous app |
+| Quit apps | **Remove** | **Keep as launchers:** gray, in the place they had |
+| Show app names | **Off** | On |
 | Ignored apps | None | Any app, picked from the recent ones |
 
-With fixed positions:
-- The open app's icon stays where it is, whatever the "Open app" setting.
-- With "Leave off", a new app takes a key when you leave it. With "Show", it takes one at once.
-- A quit app kept as a launcher dims in place.
-- Each device keeps its own layout.
+With "Keep as launchers":
+- An app that quits keeps its place, so the active app ends up just below the app that becomes active. It moves down as other apps are used.
+- Its key says "Hold to hide" in gray over the icon, so that people know they can. The text is in the middle of the key, because it can be read before pressing.
+- Tapping its key relaunches it. Its icon turns to full color right away, and back to gray with an alert if it can't open.
+- Holding its key brightens the text to white. At 2 seconds it becomes "Let go to hide" in green, and letting go then sends the app to the bottom of the stack. Letting go earlier relaunches it.
+
+The timing is `STEPS_MS` in `src/actions.ts`. It could become a setting.
 
 ### Settings for each key
 
 - Slot number. A new key takes the lowest unused number on its device.
-- Show the app's name. Off by default.
 
 Try all of this in the [simulator](mockups/simulator.html), which runs the real list logic.
 
@@ -69,9 +72,11 @@ Stream Deck app <-> plugin.js <-> helper <-> macOS
 | Helper runner | `src/helper.ts` | Starts the helper, restarts it if it stops, exchanges messages |
 | Keys | `src/actions.ts` | Draws keys and handles presses |
 | Helper | `helper/main.swift` | Reports app switches, exports icons, opens apps |
+| History | `src/history.ts` | Loads and saves the history file |
+| Settings page | `io.github.al8.appstack.sdPlugin/ui/` | Settings for one key and for all keys |
 | Backup helper | `helper/osascript.js` | The same job as a script. Not used by the plugin yet |
 
-**Saved history** goes in `~/Library/Application Support/io.github.al8.appstack/history.json`: app IDs and names in recent order, the order apps quit in, and each device's layout. It is separate from Stream Deck's settings so that the settings page can't overwrite it with an old copy. It is replaced in one step, so a crash can't leave half a file.
+**Saved history** goes in `~/Library/Application Support/io.github.al8.appstack/history.json`: app IDs and names in recent order. It is separate from Stream Deck's settings so that the settings page can't overwrite it with an old copy. It is replaced in one step, so a crash can't leave half a file.
 
 ## Stages
 
@@ -97,16 +102,23 @@ Stream Deck app <-> plugin.js <-> helper <-> macOS
 - [x] 4 keys on the Neo and 5 on the 15-key Stream Deck, updating together
 - [x] Icons look right on real keys
 
-Until stage d, slot numbers can't be changed by hand, and a copied key keeps the slot of the original. History isn't saved yet, so keys start blank and fill up as you use apps.
+### d) Settings and history: done
 
-### d) Settings and history
+- [x] Settings page, ignored apps, quit apps kept as launchers
+- [x] Saved history, restored after a restart
+- [x] Changing pages and profiles
 
-- [ ] Dimmed icons look right on real keys
-- [ ] Changing pages and profiles works
-- [ ] Settings page matching the mockup
-- [ ] Fixed positions, open app, quit apps, ignored apps, app name
-- [ ] Saved history, restored after a restart
-- [ ] Fixed positions survive switching to a profile with a different number of keys
+Changed after trying it:
+
+- [x] "Active app" replaces "Open app", and shows by default
+- [x] App names are one setting for all keys
+- [x] Running apps fill the keys before they're used
+- [x] Quit apps are darker
+- [x] Narrower slot menu
+- [x] Empty keys show a fading outline, chosen from [six ideas](mockups/empty-keys.html)
+- [x] Quit apps keep their place, "Hold to hide" sends them to the bottom, and a tap shows them in color at once
+
+A key added before names existed never shows them. Deleting it and adding it again fixes that. This only affects keys made with early builds.
 
 ### e) Release
 
@@ -125,6 +137,12 @@ Until stage d, slot numbers can't be changed by hand, and a copied key keeps the
 - Blocked, and sharing for free: ship `osascript` only.
 
 **Automatic fallback** from Swift to `osascript` is postponed. If macOS shows a warning before the plugin can switch over, shipping only `osascript` is better.
+
+## Decided against
+
+- **Fixed positions**, where icons stay put instead of shifting. Built, tried, then removed on 2026-12-30: not wanted, and one more thing to explain.
+- **"Hold to hide" only while pressing**, at once or fading in. Tried and replaced on 2026-12-30: nobody would know to hold.
+- **Quit apps after all running ones.** Built, tried, then replaced on 2026-12-30: they now keep their place.
 
 ## Still unproven
 
