@@ -38,7 +38,7 @@ test("a damaged history is refused, and odd entries are dropped", () =>
 	}));
 
 test("saved settings are read, and anything missing or unknown is the default", () => {
-	const all = { activeApp: "hide", quitApps: "keep", names: true, excluded: ["a"] };
+	const all = { activeApp: "hide", quitApps: "remove", names: true, excluded: ["a"] };
 	assert.deepEqual(readSettings(all), all);
 	for (const odd of [undefined, null, {}, { activeApp: "sideways", names: "yes", excluded: "a" }]) assert.deepEqual(readSettings(odd), defaults);
 });

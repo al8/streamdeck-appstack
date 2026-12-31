@@ -1,7 +1,7 @@
 // The settings page for a key. Stream Deck calls connectElgatoStreamDeckSocket when it opens.
 const $ = (id) => document.getElementById(id);
 // The same defaults as `defaults` in src/app-list.ts, which a test checks.
-const DEFAULTS = { activeApp: "show", quitApps: "remove", names: false, excluded: [] };
+const DEFAULTS = { activeApp: "show", quitApps: "keep", names: false, excluded: [] };
 const SLOTS = 32;
 
 $("slot").append(...Array.from({ length: SLOTS }, (_, i) => new Option(i + 1)));

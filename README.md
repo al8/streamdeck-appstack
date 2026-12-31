@@ -6,7 +6,7 @@ cards: the newest is on top, and the rest move down.
 
 Press a key to bring its app forward.
 
-![A 15-key Stream Deck with ten recent apps on its keys. One has quit, and its gray icon says "Hold to hide"](docs/images/keys.jpg)
+![A 15-key Stream Deck with ten recent apps and their names in the top two rows. Google Chrome has quit, so its icon is gray, with a small "Hold to hide" above it. The bottom row has keys from other plugins](docs/images/keys.jpg)
 
 App Stack is a personal project. It isn't affiliated with or endorsed by
 Elgato or Apple.
@@ -58,7 +58,7 @@ These settings apply to every key:
 | Setting | What it does |
 | --- | --- |
 | Active app | **Show** puts the app you're in on slot 1. **Hide** leaves it out, so slot 1 goes back to the previous app |
-| Quit apps | **Remove** takes an app off the keys when it quits. **Keep as launchers** leaves it there in gray |
+| Quit apps | **Keep as launchers** leaves an app on its key in gray when it quits. **Remove** takes it off the keys |
 | Show app names | Adds the name under each icon |
 | Ignore | Apps that never show. Stream Deck itself and apps without a Dock icon never do |
 

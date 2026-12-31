@@ -6,14 +6,14 @@ export type Settings = {
 	names: boolean;
 	excluded: string[];
 };
-export const defaults: Settings = { activeApp: "show", quitApps: "remove", names: false, excluded: [] };
+export const defaults: Settings = { activeApp: "show", quitApps: "keep", names: false, excluded: [] };
 
 /** Settings as Stream Deck saved them. Anything missing or unknown becomes the default. */
 export function readSettings(saved: unknown): Settings {
 	const s = (typeof saved === "object" && saved !== null ? saved : {}) as Record<string, unknown>;
 	return {
 		activeApp: s.activeApp === "hide" ? "hide" : defaults.activeApp,
-		quitApps: s.quitApps === "keep" ? "keep" : defaults.quitApps,
+		quitApps: s.quitApps === "remove" ? "remove" : defaults.quitApps,
 		names: typeof s.names === "boolean" ? s.names : defaults.names,
 		excluded: Array.isArray(s.excluded) ? s.excluded.filter((id) => typeof id === "string") : defaults.excluded,
 	};

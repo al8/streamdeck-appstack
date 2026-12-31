@@ -41,7 +41,7 @@ One action, "Recent App", goes on any number of keys, in any position. Each devi
 | Setting | Default | Other choice |
 |---|---|---|
 | Active app | **Show:** slot 1 is the app you're in and slot 2 goes back | **Hide:** slot 1 goes back to the previous app |
-| Quit apps | **Remove** | **Keep as launchers:** gray, in the place they had |
+| Quit apps | **Keep as launchers:** gray, in the place they had | **Remove** |
 | Show app names | **Off** | On |
 | Ignored apps | None | Any app, picked from the recent ones |
 

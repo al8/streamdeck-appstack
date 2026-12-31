@@ -4,6 +4,7 @@ import { activate, defaults, launch, quit, type Settings, sink, type State, sync
 
 const hide: Settings = { ...defaults, activeApp: "hide" };
 const keep: Settings = { ...defaults, quitApps: "keep" };
+const remove: Settings = { ...defaults, quitApps: "remove" };
 const app = (id: string) => ({ id, name: id });
 const empty: State = { recent: [], running: [], front: null };
 const use = (ids: string, from = empty) => [...ids].reduce((s, id) => activate(s, app(id)), from);
@@ -32,7 +33,7 @@ test("excluded apps never show, and slot 1 is the last real app while one is act
 
 test("quit apps leave the list, or keep their place in it", () => {
 	const s = quit(use("ABCDE"), "C");
-	assert.equal(show(s, defaults), "EDBA");
+	assert.equal(show(s, remove), "EDBA");
 	assert.equal(show(s, keep), "EDCBA");
 	assert.equal(show(use("AB", s), keep), "BAEDC");
 });
@@ -57,7 +58,7 @@ test("an app that starts in the background goes to the end, or keeps its place i
 test("running apps fill the list before they're used, after the ones in the history", () => {
 	assert.equal(show(sync(empty, [app("A"), app("B"), app("C")], "B"), defaults), "BAC");
 	const s = sync(quit(use("ABCD"), "B"), [app("N"), app("B"), app("C"), app("E")], "E");
-	assert.equal(show(s, defaults), "ECBN");
+	assert.equal(show(s, remove), "ECBN");
 	assert.equal(show(s, keep), "EDCBAN");
 	assert.equal(sync(s, [app("B")], null).front, null);
 });
